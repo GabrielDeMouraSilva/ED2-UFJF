@@ -1,0 +1,20 @@
+# Compilados e objetos
+*.o
+*.exe
+programa
+build/
+
+# Dataset e arquivos binarios/gerados (nao subir no git)
+*.csv
+*.bin
+*.idx
+medquad.txt
+medquadDesc.txt
+saida.txt
+dados/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
