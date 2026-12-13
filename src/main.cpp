@@ -1,10 +1,13 @@
 #include "compressao.hpp"
 #include "dados.hpp"
 
+#include <chrono>
 #include <cstddef>
+#include <iomanip>
 #include <iostream>
 #include <limits>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -53,6 +56,81 @@ bool parseTamanhoPositivo(const std::string& texto, std::size_t& saida) {
     } catch (...) {
         return false;
     }
+}
+
+// Sorteia N registros dos arquivos binarios, serializa e testa compressao/descompressao em memoria
+void testarAmostraEmMemoria(const std::string& diretorio, std::size_t n, int metodo) {
+    unsigned int semente = static_cast<unsigned int>(
+        std::chrono::steady_clock::now().time_since_epoch().count()
+    );
+
+    std::vector<RegistroMedQuAD> amostra = carregarRegistrosAleatorios(diretorio, n, semente);
+    if (amostra.empty()) {
+        std::cerr << "Erro: nao foi possivel carregar registros aleatorios.\n";
+        return;
+    }
+
+    std::string texto = serializarRegistros(amostra);
+
+    auto t0 = std::chrono::steady_clock::now();
+    std::string comprimido = comprime(texto, metodo);
+    auto t1 = std::chrono::steady_clock::now();
+    std::string descomprimido = descomprime(comprimido, metodo);
+    auto t2 = std::chrono::steady_clock::now();
+
+    double tempoCompMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
+    double tempoDescMs = std::chrono::duration<double, std::milli>(t2 - t1).count();
+    bool integro = (descomprimido == texto);
+
+    // Evita calcular taxa falsa de 100% caso a compressao falhe e devolva string vazia
+    double taxa = 0.0;
+    if (!texto.empty() && !comprimido.empty()) {
+        double orig = static_cast<double>(texto.size());
+        double comp = static_cast<double>(comprimido.size());
+        taxa = ((orig - comp) / orig) * 100.0;
+    }
+
+    std::cout << std::fixed << std::setprecision(2)
+              << "\nResultado (" << (metodo == METODO_HUFFMAN ? "Huffman" : "LZW")
+              << ", N = " << amostra.size() << "):\n"
+              << "  Tamanho original:   " << texto.size() << " bytes\n"
+              << "  Tamanho comprimido: " << comprimido.size() << " bytes\n"
+              << "  Taxa de compressao: " << taxa << "%\n"
+              << "  Tempo compressao:   " << tempoCompMs << " ms\n"
+              << "  Tempo descompressao:" << tempoDescMs << " ms\n"
+              << "  Integridade:        " << (integro ? "OK" : "FALHOU") << "\n";
+}
+
+// Permite testar diretamente as funcoes comprime(string, metodo) e descomprime(string, metodo)
+void testarStringDigitada() {
+    int metodo = METODO_HUFFMAN;
+    if (!lerMetodo(metodo)) {
+        return;
+    }
+
+    std::cout << "Digite a string a ser comprimida: ";
+    std::string texto;
+    if (!std::getline(std::cin, texto)) {
+        return;
+    }
+
+    std::string comprimido = comprime(texto, metodo);
+    std::string descomprimido = descomprime(comprimido, metodo);
+    bool integro = (descomprimido == texto);
+
+    double taxa = 0.0;
+    if (!texto.empty() && !comprimido.empty()) {
+        double orig = static_cast<double>(texto.size());
+        double comp = static_cast<double>(comprimido.size());
+        taxa = ((orig - comp) / orig) * 100.0;
+    }
+
+    std::cout << std::fixed << std::setprecision(2)
+              << "\nResultado (" << (metodo == METODO_HUFFMAN ? "Huffman" : "LZW") << "):\n"
+              << "  Original:    " << texto.size() << " bytes\n"
+              << "  Comprimido:  " << comprimido.size() << " bytes\n"
+              << "  Taxa:        " << taxa << "%\n"
+              << "  Integridade: " << (integro ? "OK" : "FALHOU") << "\n";
 }
 
 // Exibe o menu interativo com todas as operacoes exigidas para avaliacao
@@ -139,6 +217,15 @@ int main(int argc, char* argv[]) {
         }
 
         switch (opcao) {
+            case 1:
+                testarAmostraEmMemoria(obterDiretorioDados(), n, METODO_HUFFMAN);
+                break;
+            case 2:
+                testarAmostraEmMemoria(obterDiretorioDados(), n, METODO_LZW);
+                break;
+            case 3:
+                testarStringDigitada();
+                break;
             case 7: {
                 std::cout << "Informe o novo valor de N (1 a " << totalRegistros << "): ";
                 std::string entradaN;
