@@ -16,7 +16,6 @@ bool lerLinhaCSV(std::istream& in, std::vector<std::string>& campos) {
     // Máquina de estados caractere a caractere: enquanto dentroAspas for true,
     // vírgulas e quebras de linha fazem parte do campo; aspas duplas consecutivas ("") viram um '"'
     char c;
-    char c;
     while (in.get(c)) {
         leuAlgumCaractere = true;
 
