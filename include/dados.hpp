@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+// Representa um registro do dataset MedQuAD mapeado das 4 primeiras colunas do CSV
 struct RegistroMedQuAD {
     std::string pergunta;
     std::string resposta;
@@ -21,7 +22,8 @@ std::vector<RegistroMedQuAD> carregarRegistrosMedQuAD(
     std::size_t maxRegistros = 0
 );
 
-// Serializa os registros carregados em um único bloco de texto para compressão
+// Serializa os registros em texto plano com marcadores (Q:, A:, S:, F: e ---)
+// para alimentar os algoritmos de compressão; revise se a descompressão exigirá outro formato
 std::string serializarRegistros(const std::vector<RegistroMedQuAD>& registros);
 
 #endif // DADOS_HPP

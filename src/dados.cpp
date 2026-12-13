@@ -13,6 +13,9 @@ bool lerLinhaCSV(std::istream& in, std::vector<std::string>& campos) {
     bool dentroAspas = false;
     bool leuAlgumCaractere = false;
 
+    // Máquina de estados caractere a caractere: enquanto dentroAspas for true,
+    // vírgulas e quebras de linha fazem parte do campo; aspas duplas consecutivas ("") viram um '"'
+    char c;
     char c;
     while (in.get(c)) {
         leuAlgumCaractere = true;
@@ -79,6 +82,7 @@ std::vector<RegistroMedQuAD> carregarRegistrosMedQuAD(
     std::size_t maxRegistros
 ) {
     std::vector<RegistroMedQuAD> registros;
+    // Abre em modo binário para ler \r e \n explicitamente sem conversão do stream
     std::ifstream arquivo(caminhoArquivo, std::ios::in | std::ios::binary);
 
     if (!arquivo.is_open()) {
@@ -92,6 +96,7 @@ std::vector<RegistroMedQuAD> carregarRegistrosMedQuAD(
         return registros;
     }
 
+    // Interrompe ao atingir maxRegistros (quando > 0) e ignora linhas sem campos
     while (lerLinhaCSV(arquivo, campos)) {
         if (maxRegistros > 0 && registros.size() >= maxRegistros) {
             break;
@@ -113,6 +118,7 @@ std::vector<RegistroMedQuAD> carregarRegistrosMedQuAD(
 }
 
 std::string serializarRegistros(const std::vector<RegistroMedQuAD>& registros) {
+    // Concatena os registros em um único buffer textual delimitado por "---"
     std::ostringstream oss;
     for (const auto& r : registros) {
         oss << "Q: " << r.pergunta << "\n"
