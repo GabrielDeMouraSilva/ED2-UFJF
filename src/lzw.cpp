@@ -9,11 +9,14 @@
 
 namespace {
 
+// Limite de 12 bits fixa a tabela em ate 4096 entradas (0..4095) para caber em largura constante
 constexpr int LARGURA_BITS = 12;
+// 0..255 representam bytes literais; 256 limpa o dicionario; 257 inicia novas cadeias
 constexpr uint32_t CODIGO_LIMPAR = 256;
 constexpr uint32_t CODIGO_INICIAL = 257;
 constexpr uint32_t CODIGO_MAXIMO = (1U << LARGURA_BITS) - 1;  // 4095
 
+// Reinicia a tabela de compressao com todos os simbolos de 1 byte (0..255)
 void inicializarDicionarioCompressao(std::unordered_map<std::string, uint32_t>& dict, uint32_t& proximoCodigo) {
     dict.clear();
     dict.reserve(4096);
@@ -23,6 +26,7 @@ void inicializarDicionarioCompressao(std::unordered_map<std::string, uint32_t>& 
     proximoCodigo = CODIGO_INICIAL;
 }
 
+// Espelha a inicializacao na descompressao usando indice direto no vetor
 void inicializarDicionarioDescompressao(std::vector<std::string>& dict, uint32_t& proximoCodigo) {
     dict.clear();
     dict.reserve(4096);
@@ -42,13 +46,14 @@ std::string comprimirLZW(const std::string& entrada) {
     EscritorBits escritor;
     escritor.reservar(entrada.size() / 2 + 64);
 
-    // Grava o tamanho original em bytes para delimitar a leitura na descompressao
+    // Cabecalho de 32 bits com o tamanho original para cortar eventual preenchimento do ultimo byte
     escritor.escreverBits(static_cast<uint32_t>(entrada.size()), 32);
 
     std::unordered_map<std::string, uint32_t> dicionario;
     uint32_t proximoCodigo = CODIGO_INICIAL;
     inicializarDicionarioCompressao(dicionario, proximoCodigo);
 
+    // 'atual' guarda a maior cadeia conhecida que casa com a entrada ate o momento
     std::string atual(1, entrada[0]);
 
     for (size_t i = 1; i < entrada.size(); ++i) {
@@ -56,6 +61,7 @@ std::string comprimirLZW(const std::string& entrada) {
         std::string candidato = atual;
         candidato.push_back(c);
 
+        // Enquanto atual + c existir no dicionario, estende a cadeia sem emitir codigo ainda
         if (dicionario.find(candidato) != dicionario.end()) {
             atual = std::move(candidato);
         } else {
@@ -64,9 +70,10 @@ std::string comprimirLZW(const std::string& entrada) {
             if (proximoCodigo <= CODIGO_MAXIMO) {
                 dicionario.emplace(std::move(candidato), proximoCodigo++);
             } else {
-                // Dicionario cheio: emite codigo de limpeza e reinicia a tabela
+                // Ao esgotar os codigos de 12 bits, emite CODIGO_LIMPAR para sincronizar o decodificador
                 escritor.escreverBits(CODIGO_LIMPAR, LARGURA_BITS);
                 inicializarDicionarioCompressao(dicionario, proximoCodigo);
+                // Registra o par de transicao apos o reset para acompanhar o fluxo do decodificador
                 if (proximoCodigo <= CODIGO_MAXIMO) {
                     std::string novoPar(1, atual.back());
                     novoPar.push_back(c);
@@ -78,6 +85,7 @@ std::string comprimirLZW(const std::string& entrada) {
         }
     }
 
+    // Emite o codigo correspondente a ultima cadeia pendente e alinha o byte final
     escritor.escreverBits(dicionario.at(atual), LARGURA_BITS);
     escritor.finalizar();
 
@@ -103,6 +111,7 @@ std::string descomprimirLZW(const std::string& entrada) {
     if (!leitor.lerBits(LARGURA_BITS, codigoAnterior)) {
         return "";
     }
+    // Se o fluxo comecar com limpeza, avanca para o primeiro codigo de dado real
     if (codigoAnterior == CODIGO_LIMPAR) {
         if (!leitor.lerBits(LARGURA_BITS, codigoAnterior)) {
             return "";
@@ -123,12 +132,14 @@ std::string descomprimirLZW(const std::string& entrada) {
     }
 
     uint32_t codigoAtual = 0;
+    // Interrompe assim que atinge tamanhoOriginal para ignorar bits de padding no fim
     while (saida.size() < tamanhoOriginal && leitor.lerBits(LARGURA_BITS, codigoAtual)) {
         if (codigoAtual == CODIGO_LIMPAR) {
             inicializarDicionarioDescompressao(dicionario, proximoCodigo);
             if (saida.size() >= tamanhoOriginal) {
                 break;
             }
+            // Apos limpar a tabela, o proximo codigo lido passa a ser a nova referencia anterior
             if (!leitor.lerBits(LARGURA_BITS, codigoAnterior)) {
                 break;
             }
@@ -148,7 +159,7 @@ std::string descomprimirLZW(const std::string& entrada) {
         if (codigoAtual < dicionario.size()) {
             entradaAtual = dicionario[codigoAtual];
         } else if (codigoAtual == proximoCodigo) {
-            // Caso especial do LZW: codigo ainda nao inserido equivale a anterior + anterior[0]
+            // Caso KwKwK: o codificador emitiu o codigo antes de envia-lo, entao comeca com cadeiaAnterior[0]
             entradaAtual = cadeiaAnterior + cadeiaAnterior[0];
         } else {
             return "";
@@ -160,6 +171,7 @@ std::string descomprimirLZW(const std::string& entrada) {
             }
         }
 
+        // Cada novo codigo lido permite reconstruir a entrada criada logo apos o codigo anterior
         if (proximoCodigo <= CODIGO_MAXIMO) {
             std::string novaEntrada = cadeiaAnterior + entradaAtual[0];
             dicionario.push_back(std::move(novaEntrada));
