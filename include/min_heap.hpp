@@ -33,7 +33,7 @@ public:
 private:
     std::vector<T> dados_;
     Comparador comp_;
-
+    // Sobe enquanto o no for menor que o pai
     void subir(size_t idx) {
         while (idx > 0) {
             size_t pai = (idx - 1) / 2;
@@ -45,7 +45,7 @@ private:
             }
         }
     }
-
+    // Compara com os dois filhos para manter a propriedade de min-heap
     void descer(size_t idx) {
         size_t n = dados_.size();
         while (true) {
