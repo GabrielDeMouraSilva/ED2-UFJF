@@ -33,6 +33,8 @@ void inicializarDicionarioDescompressao(std::vector<std::string>& dict, uint32_t
     for (uint32_t i = 0; i < 256; ++i) {
         dict.push_back(std::string(1, static_cast<char>(i)));
     }
+    // Reserva a posicao 256 (CODIGO_LIMPAR) para manter o indice alinhado com CODIGO_INICIAL (257)
+    dict.push_back("");
     proximoCodigo = CODIGO_INICIAL;
 }
 
@@ -73,12 +75,6 @@ std::string comprimirLZW(const std::string& entrada) {
                 // Ao esgotar os codigos de 12 bits, emite CODIGO_LIMPAR para sincronizar o decodificador
                 escritor.escreverBits(CODIGO_LIMPAR, LARGURA_BITS);
                 inicializarDicionarioCompressao(dicionario, proximoCodigo);
-                // Registra o par de transicao apos o reset para acompanhar o fluxo do decodificador
-                if (proximoCodigo <= CODIGO_MAXIMO) {
-                    std::string novoPar(1, atual.back());
-                    novoPar.push_back(c);
-                    dicionario.emplace(std::move(novoPar), proximoCodigo++);
-                }
             }
 
             atual.assign(1, c);
