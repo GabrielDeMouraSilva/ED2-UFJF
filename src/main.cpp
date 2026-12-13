@@ -1,3 +1,4 @@
+#include "analise.hpp"
 #include "compressao.hpp"
 #include "dados.hpp"
 
@@ -226,6 +227,31 @@ int main(int argc, char* argv[]) {
             case 3:
                 testarStringDigitada();
                 break;
+            case 4: {
+                int metodo = METODO_HUFFMAN;
+                if (lerMetodo(metodo)) {
+                    comprime(metodo);
+                }
+                break;
+            }
+            case 5: {
+                int metodo = METODO_HUFFMAN;
+                if (lerMetodo(metodo)) {
+                    descomprime(metodo);
+                }
+                break;
+            }
+            case 6: {
+                int m = 3;
+                std::cout << "Informe o numero de execucoes M (minimo 3): ";
+                if (!lerInteiro(m)) {
+                    std::cout << "Valor invalido.\n";
+                    break;
+                }
+                // Salva resultados individuais e medias em saida.txt no diretorio atual
+                executarAnalise(obterDiretorioDados(), n, m, "saida.txt");
+                break;
+            }
             case 7: {
                 std::cout << "Informe o novo valor de N (1 a " << totalRegistros << "): ";
                 std::string entradaN;
@@ -245,7 +271,7 @@ int main(int argc, char* argv[]) {
                 break;
             }
             default:
-                std::cout << "Opcao ainda nao implementada ou invalida.\n";
+                std::cout << "Opcao invalida.\n";
                 break;
         }
     }
