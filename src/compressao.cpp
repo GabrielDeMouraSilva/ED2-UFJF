@@ -1,6 +1,7 @@
 #include "compressao.hpp"
 
 #include "huffman.hpp"
+#include "lzw.hpp"
 
 #include <chrono>
 #include <fstream>
@@ -73,9 +74,7 @@ std::string comprime(std::string str, int metodo) {
         return comprimirHuffman(str);
     }
     if (metodo == METODO_LZW) {
-        // TODO: ligar comprimirLZW(str) quando lzw.hpp/lzw.cpp forem implementados
-        std::cerr << "Metodo LZW ainda nao implementado.\n";
-        return "";
+        return comprimirLZW(str);
     }
     std::cerr << "Metodo invalido: " << metodo << "\n";
     return "";
@@ -86,9 +85,7 @@ std::string descomprime(std::string str, int metodo) {
         return descomprimirHuffman(str);
     }
     if (metodo == METODO_LZW) {
-        // TODO: ligar descomprimirLZW(str) quando lzw.hpp/lzw.cpp forem implementados
-        std::cerr << "Metodo LZW ainda nao implementado.\n";
-        return "";
+        return descomprimirLZW(str);
     }
     std::cerr << "Metodo invalido: " << metodo << "\n";
     return "";
